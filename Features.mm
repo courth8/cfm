@@ -56,8 +56,9 @@ static void cf_install_one(NSString *label, const char *ns, const char *cls,
         gReport = [NSMutableArray array];
         CFLog(@"hook backend: %@", CFHookBackend());
 
-        __block void (^tryInstall)(int) = nil;
-        tryInstall = ^(int attempt) {
+       __block void (^tryInstall)(int) = nil;
+__block __weak void (^weakTryInstall)(int) = nil;
+weakTryInstall = tryInstall = ^(int attempt) {
             if (IL2CPPInit()) {
                 CFLog(@"IL2CPP pronto na tentativa %d", attempt);
                 cf_install_one(@"No Recoil (Fire)", F_RECOIL_NS, F_RECOIL_CLASS,
@@ -68,7 +69,8 @@ static void cf_install_one(NSString *label, const char *ns, const char *cls,
             if (attempt < 30) {
                 dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 1 * NSEC_PER_SEC),
                                dispatch_get_main_queue(), ^{
-                    tryInstall(attempt + 1);
+                    void (^strong)(int) = weakTryInstall;
+if (strong) strong(attempt + 1);
                 });
             } else {
                 CFLog(@"IL2CPP nao encontrado apos 30 tentativas");
