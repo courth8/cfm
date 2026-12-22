@@ -3,6 +3,7 @@
 #import <mach-o/dyld.h>
 #import <mach/mach.h>
 #import <mach/vm_page_size.h>
+#import <libkern/OSCacheControl.h>
 #import <string.h>
 #import <stdlib.h>
 #import <ctype.h>
@@ -80,7 +81,7 @@ uintptr_t CFAOBScan(uintptr_t start, size_t size, const char *pattern) {
     size_t limit = size - plen;
     for (size_t i = 0; i <= limit; i++) {
         if (mask[0] == 0xFF) {
-            const uint8_t *hit = memchr(p + i, bytes[0], limit - i + 1);
+            const uint8_t *hit = (const uint8_t *)memchr(p + i, bytes[0], limit - i + 1);
             if (!hit) return 0;
             i = (size_t)(hit - p);
         }
@@ -113,7 +114,7 @@ BOOL CFPatchBytes(uintptr_t addr, const uint8_t *bytes, size_t len) {
         return NO;
     }
     memcpy((void *)addr, bytes, len);
-    __builtin___clear_cache((char *)addr, (char *)(addr + len));
+    sys_icache_invalidate((void *)addr, len);
     cf_make_writable(addr, len, VM_PROT_READ | VM_PROT_EXECUTE);
     return YES;
 }
