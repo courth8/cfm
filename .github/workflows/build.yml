@@ -1,0 +1,36 @@
+name: Build CF Mod Menu
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Theos
+        uses: Randomblock1/theos-action@v1
+        with:
+          theos-dir: ${{ github.workspace }}/theos
+
+      - name: Build tweak
+        run: |
+          export THEOS=$GITHUB_WORKSPACE/theos
+          make package FINALPACKAGE=1
+
+      - name: Find dylib
+        id: find
+        run: |
+          DYLIB=$(find .theos/obj -name "*.dylib" | head -n 1)
+          echo "dylib=$DYLIB" >> $GITHUB_OUTPUT
+
+      - name: Upload dylib
+        uses: actions/upload-artifact@v4
+        with:
+          name: CFModMenu-dylib
+          path: ${{ steps.find.outputs.dylib }}
